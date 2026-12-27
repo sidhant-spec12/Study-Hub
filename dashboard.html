@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyHub — Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.94);
+      --card-hover: rgba(39, 53, 73, 0.98);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #f87171;
+      --warn: #fde68a;
+      --border: rgba(148, 163, 184, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      line-height: 1.55;
+      background:
+        linear-gradient(rgba(15, 23, 42, 0.80), rgba(15, 23, 42, 0.90)),
+        url("https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80")
+        center / cover no-repeat fixed var(--bg);
+    }
+    .hidden { display: none !important; }
+
+    .wrap { max-width: 1050px; margin: 0 auto; padding: 20px 16px 72px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-size: 23px; font-weight: 800; cursor: pointer; letter-spacing: 0.2px; }
+
+    .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .btn:hover { background: var(--card-hover); }
+    .btn-logout {
+      padding: 11px 22px;
+      font-size: 15px;
+      font-weight: 700;
+      border-radius: 11px;
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+    }
+    .btn-logout:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      font-weight: 700;
+    }
+    .btn-ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--ok);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+    .tab-active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .hero-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .hero-card img {
+      width: 100%;
+      height: 185px;
+      object-fit: cover;
+      display: block;
+      background: linear-gradient(135deg, #1d4ed8, #0f172a);
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.55) 60%, rgba(15, 23, 42, 0.25) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px 22px;
+    }
+    .profile-name { margin: 0; font-size: 23px; font-weight: 800; }
+    .profile-email { margin: 3px 0 0; font-size: 14px; color: var(--muted); }
+
+    .crumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .crumb span.link { color: var(--accent); cursor: pointer; }
+    .crumb span.link:hover { text-decoration: underline; }
+
+    .progress-card {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .progress-pct { font-size: 24px; font-weight: 800; color: var(--accent); }
+    .bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+    .progress-sub { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+    .section-title { margin: 0 0 12px; font-size: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .card h3 { margin: 0 0 6px; font-size: 19px; }
+    .card p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .mini-bar {
+      height: 6px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .mini-fill { height: 100%; background: var(--ok); }
+
+    .panel {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 21px; }
+    .trap { color: var(--warn); font-size: 14px; margin-top: 10px; }
+    .box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .q-item { border-top: 1px dashed var(--border); padding-top: 14px; margin-top: 14px; }
+    .q-item:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+
+    /* MCQ styling */
+    .mcq-card {
+      border-top: 1px dashed var(--border);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+    .mcq-card:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+    .mcq-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .opt-btn {
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13.5px;
+    }
+    .opt-btn:hover { border-color: var(--accent); }
+    .opt-correct {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--ok);
+      color: #dcfce7;
+      font-weight: 600;
+    }
+    .opt-wrong {
+      background: rgba(248, 113, 113, 0.2);
+      border-color: var(--err);
+      color: #fee2e2;
+    }
+    .score-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand" id="go-home">StudyHub</div>
+      <button class="btn btn-logout" id="logout-btn" type="button">Logout</button>
+    </div>
+
+    <section class="hero-card">
+      <img
+        src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80"
+        alt="Students studying together with a laptop"
+        onerror="this.style.display='none'"
+      />
+      <div class="hero-overlay">
+        <span class="pill" style="width:fit-content;margin-bottom:6px;">Active Student</span>
+        <h1 class="profile-name" id="student-name">Student</h1>
+        <p class="profile-email" id="student-email">student@example.com</p>
+      </div>
+    </section>
+
+    <div id="breadcrumb" class="crumb"></div>
+    <div id="view-root"></div>
+  </div>
+
+  <script>
+    const CURRENT_USER_KEYS = ["portal_current_user_v2", "portal_current_user_v1"];
+    const PROG_KEY = "studyhub_done_v2";
+    const QUIZ_KEY = "studyhub_quiz_answers_v1";
+
+    let currentUser = null;
+    for (const k of CURRENT_USER_KEYS) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        try {
+          currentUser = JSON.parse(raw);
+          break;
+        } catch (_) {}
+      }
+    }
+
+    if (currentUser) {
+      document.getElementById("student-name").textContent = currentUser.name || "Student";
+      document.getElementById("student-email").textContent = currentUser.email || "No email provided";
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      CURRENT_USER_KEYS.forEach(k => localStorage.removeItem(k));
+      window.location.replace("login.html");
+    });
+
+    function makeChapter(id, title, subjectName, clsLabel, notes, derivationTitle, derivation, trap, extraQs) {
+      const mcqs = [];
+      const basePool = [
+        { q: `Which statement best summarizes "${title}" in ${subjectName}?`, opts: [notes[0], "It has no application in exams", "Only memorized dates matter", "None of the above"], ans: 0 },
+        { q: `In ${clsLabel} ${subjectName}, what is a key takeaway of "${title}"?`, opts: ["Ignore definitions", notes[1] || notes[0], "Skip units always", "Guess randomly"], ans: 1 },
+        { q: `What does "${derivationTitle}" primarily help with?`, opts: ["Skipping fundamentals", "Understanding step-by-step relationships", "Removing SI units", "Avoiding practice"], ans: 1 },
+        { q: `Which precaution is highlighted by "${trap}"?`, opts: ["Check boundary conditions & sign/context", "Rely on guesswork", "Drop constants", "None"], ans: 0 }
+      ];
+
+      for (let i = 0; i < 24; i++) {
+        const b = basePool[i % basePool.length];
+        const variants = [
+          `MCQ ${i + 1} (${title}): ${b.q}`,
+          `Set A — Q${i + 1}: Core check on ${title} (${subjectName}) — which option is most accurate?`,
+          `Exam Drill #${i + 1}: Identify the correct statement for ${title} in ${clsLabel}.`
+        ];
+        const prompt = i < 4 ? b.q : variants[i % variants.length];
+        const correctText = i < 4 ? b.opts[b.ans] : (notes[i % notes.length] || `${title} — core concept verified`);
+        const distractors = [
+          `Opposite of ${title} rule`,
+          "Valid only when denominator is zero",
+          "Unrelated to syllabus"
+        ];
+        const ansIdx = i % 4;
+        const opts = [...distractors];
+        opts.splice(ansIdx, 0, correctText);
+        mcqs.push({
+          q: prompt,
+          opts,
+          ans: ansIdx,
+          exp: `Refer to "${title}" notes: ${correctText}.`
+        });
+      }
+
+      const questions = [
+        ...(extraQs || []),
+        {
+          q: `Explain the core concept of "${title}" with one real-world example and one common mistake.`,
+          hint: `Start from ${notes[0]} and mention ${trap}.`,
+          sol: `State the definition clearly, give a concrete example, and verify ${trap}.`
+        },
+        {
+          q: `Derive or outline "${derivationTitle}" step-by-step for ${clsLabel} board exams.`,
+          hint: derivation[0],
+          sol: derivation.join(" ")
+        },
+        {
+          q: `Compare two cases in "${title}" where students usually lose marks.`,
+          hint: "Focus on units, conditions, and exceptions.",
+          sol: "Always check given constraints and write final units/conclusion."
+        }
+      ];
+
+      return { id, title, notes, derivationTitle, derivation, trap, mcqs, questions };
+    }
+
+    const DB = [
+      {
+        cls: "9",
+        label: "Class 9",
+        desc: "Science, Maths, English & Social Science",
+        subjects: [
+          {
+            id: "c9-sci",
+            name: "Science (Physics)",
+            chapters: [
+              makeChapter("c9-sci-motion", "Motion", "Science", "Class 9",
+                ["Uniform motion: equal distances in equal intervals.", "Slope of v–t graph = acceleration (a).", "Area under v–t graph = displacement (s)."],
+                "s = ut + ½at²", ["Area = rectangle (ut) + triangle (½t(v−u)).", "Use v−u = at ⇒ s = ut + ½at²."],
+                "Exam Trap: Valid only for constant acceleration.",
+                [{ q: "Ratio of distances in 2s and 4s from rest under constant a?", hint: "s ∝ t²", sol: "1 : 4." }]
+              ),
+              makeChapter("c9-sci-force", "Force & Laws of Motion", "Science", "Class 9",
+                ["Momentum p = mv.", "Newton's 2nd Law: F = ma (constant mass).", "Action and reaction act on different bodies."],
+                "F = ma", ["F ∝ (mv − mu)/t.", "Take m common ⇒ F = ma."],
+                "Exam Trap: Action–reaction never cancel on one body.",
+                [{ q: "Why does a gun recoil backward?", hint: "Conservation of momentum.", sol: "Total momentum before = after firing." }]
+              ),
+              makeChapter("c9-sci-grav", "Gravitation", "Science", "Class 9",
+                ["F = Gm₁m₂ / r².", "g ≈ 9.8 m/s² near Earth surface.", "Mass is constant; weight = mg."],
+                "g = GM / R²", ["Equate mg = GMm/R².", "Cancel m ⇒ g = GM/R²."],
+                "Exam Trap: Weight is zero at Earth's center, not mass.",
+                [{ q: "How does F change if distance r doubles?", hint: "Inverse square law.", sol: "Becomes F/4." }]
+              )
+            ]
+          },
+          {
+            id: "c9-math",
+            name: "Maths",
+            chapters: [
+              makeChapter("c9-math-poly", "Polynomials", "Maths", "Class 9",
+                ["Remainder Theorem: remainder is p(a).", "Factor Theorem: (x−a) is a factor iff p(a)=0."],
+                "(a + b)³", ["(a+b)(a²+2ab+b²)", "= a³ + b³ + 3ab(a+b)."],
+                "Exam Trap: For (x+2), put x = −2.",
+                [{ q: "Find k if (x−1) is a factor of 2x²+kx+√2.", hint: "p(1)=0", sol: "k = −(2+√2)." }]
+              ),
+              makeChapter("c9-math-lines", "Lines & Angles", "Maths", "Class 9",
+                ["Linear pair sum = 180°.", "Vertically opposite angles are equal."],
+                "Angle Sum Property", ["Draw line parallel to base.", "Alternate interior angles sum to 180°."],
+                "Exam Trap: Parallel lines are required for alternate angles.",
+                [{ q: "If one linear-pair angle is 65°, find the other.", hint: "180 − 65", sol: "115°." }]
+              )
+            ]
+          },
+          {
+            id: "c9-eng",
+            name: "English",
+            chapters: [
+              makeChapter("c9-eng-road", "The Road Not Taken", "English", "Class 9",
+                ["Poem by Robert Frost on choices & consequences.", "Two diverging roads symbolize life decisions.", "Tone is reflective and slightly ironic."],
+                "Theme & Imagery Structure", ["Fork in the woods sets conflict.", "Final stanza shows hindsight."],
+                "Exam Trap: Do not call it purely a story of success.",
+                [{ q: "What does the yellow wood suggest?", hint: "Season & decision.", sol: "Autumn forest & a pivotal choice." }]
+              ),
+              makeChapter("c9-eng-tenses", "Tenses & Reported Speech", "English", "Class 9",
+                ["Backshift tenses in indirect speech.", "Universal truths stay in present tense."],
+                "Direct → Indirect Rule", ["Change pronouns & time markers.", "Adjust reporting verb."],
+                "Exam Trap: Keep universal facts unchanged.",
+                [{ q: "Change: He said, 'Water boils at 100°C.'", hint: "Universal truth.", sol: "He said that water boils at 100°C." }]
+              )
+            ]
+          },
+          {
+            id: "c9-sst",
+            name: "Social Science",
+            chapters: [
+              makeChapter("c9-sst-rev", "French Revolution", "Social Science", "Class 9",
+                ["Three Estates system caused inequality.", "1789 Bastille fall sparked revolution.", "Declaration of Rights of Man."],
+                "Causes → Crisis → Reform", ["Fiscal crisis & tax burden.", "National Assembly & Constitution."],
+                "Exam Trap: Clergy & Nobility had exemptions before 1789.",
+                [{ q: "Which estate paid direct taxes (taille)?", hint: "Commoners.", sol: "Third Estate." }]
+              ),
+              makeChapter("c9-sst-india", "India — Size & Location", "Social Science", "Class 9",
+                ["Tropic of Cancer (23°30'N) bisects India.", "IST is 82°30'E (5h 30m ahead of GMT)."],
+                "Latitudinal & Longitudinal Span", ["North–South & East–West extents.", "Maritime trade advantage."],
+                "Exam Trap: Confusing IST meridian with Tropic of Cancer.",
+                [{ q: "Why is IST based on 82°30'E?", hint: "Central longitude.", sol: "Provides uniform time across India." }]
+              )
+            ]
+          }
+        ]
+      },
+      {
+        cls: "10",
+        label: "Class 10",
+        desc: "Boards: Science, Maths, English & SST",
+        subjects: [
+          {
+            id: "c10-sci",
+            name: "Science",
+            chapters: [
+              makeChapter("c10-sci-light", "Light — Reflection & Refraction", "Science", "Class 10",
+                ["Mirror: 1/f = 1/v + 1/u.", "Snell's Law: n = sin i / sin r.", "Power P = 1/f (in meters)."],
+                "Magnification Formula", ["m = h'/h = −v/u (mirror).", "Lens uses +v/u."],
+                "Exam Trap: Sign convention differs for lens vs mirror m.",
+                [{ q: "Focal length of lens with power +2D?", hint: "f = 1/P", sol: "+0.5 m (convex)." }]
+              )
+            ]
+          },
+          {
+            id: "c10-math",
+            name: "Maths",
+            chapters: [
+              makeChapter("c10-math-quad", "Quadratic Equations", "Maths", "Class 10",
+                ["ax² + bx + c = 0 (a ≠ 0).", "Discriminant D = b² − 4ac."],
+                "Quadratic Formula", ["Complete square on LHS.", "x = (−b ± √D) / 2a."],
+                "Exam Trap: Check a ≠ 0 before claiming quadratic.",
+                [{ q: "Condition for real & equal roots?", hint: "D = 0", sol: "b² − 4ac = 0." }]
+              )
+            ]
+          },
+          {
+            id: "c10-eng",
+            name: "English",
+            chapters: [
+              makeChapter("c10-eng-letter", "A Letter to God", "English", "Class 10",
+                ["Lencho's unshakeable faith in God.", "Hailstorm destroys corn crop.", "Irony at the post office ending."],
+                "Character & Irony Arc", ["Hope → Loss → Appeal.", "Postmasters help → Misunderstanding."],
+                "Exam Trap: Post office staff were kind, not thieves.",
+                [{ q: "How much money did Lencho receive?", hint: "Less than 100.", sol: "70 pesos." }]
+              )
+            ]
+          },
+          {
+            id: "c10-sst",
+            name: "Social Science",
+            chapters: [
+              makeChapter("c10-sst-nat", "Nationalism in India", "Social Science", "Class 10",
+                ["Non-Cooperation (1920) & Civil Disobedience (1930).", "Salt March challenged monopoly.", "Role of peasants, workers & women."],
+                "Mass Movement Phases", ["Boycott → Satyagraha → Pact.", "Unity & limitations."],
+                "Exam Trap: Chauri Chaura led to withdrawal of NCM.",
+                [{ q: "Where did Gandhi launch the Salt March?", hint: "Sabarmati.", sol: "From Sabarmati Ashram to Dandi." }]
+              )
+            ]
+          }
+        ]
+      },
+      {
+        cls: "11",
+        label: "Class 11",
+        desc: "Core Concepts, Derivations & Humanities",
+        subjects: [
+          {
+            id: "c11-phy",
+            name: "Physics",
+            chapters: [
+              makeChapter("c11-phy-proj", "Projectile Motion", "Physics", "Class 11",
+                ["Horizontal velocity u cosθ is constant.", "Vertical motion is under gravity g."],
+                "Time of Flight T", ["y = u sinθ t − ½gt² = 0.", "T = 2u sinθ / g."],
+                "Exam Trap: Range formula changes on inclined plane.",
+                [{ q: "Angle for maximum horizontal range?", hint: "sin 2θ = 1", sol: "45°." }]
+              )
+            ]
+          },
+          {
+            id: "c11-math",
+            name: "Maths",
+            chapters: [
+              makeChapter("c11-math-trig", "Trigonometric Functions", "Maths", "Class 11",
+                ["Radian = (π/180) × degree.", "sin(A+B) = sinA cosB + cosA sinB."],
+                "cos(A−B) Identity", ["Dot product / unit circle chord.", "Derive sum/difference forms."],
+                "Exam Trap: Use radians in calculus formulas.",
+                [{ q: "Value of sin(75°)?", hint: "45° + 30°", sol: "(√6 + √2)/4." }]
+              )
+            ]
+          },
+          {
+            id: "c11-eng",
+            name: "English",
+            chapters: [
+              makeChapter("c11-eng-port", "The Portrait of a Lady", "English", "Class 11",
+                ["Grandmother's spiritual bond with narrator.", "Shift from village to city schooling.", "Sparrows' silent tribute."],
+                "Narrative Contrast", ["Village harmony → City distance.", "Faith endures till end."],
+                "Exam Trap: Highlight emotional restraint in prose.",
+                [{ q: "What did grandmother feed in the village?", hint: "Dogs.", sol: "Village dogs (and sparrows in the city)." }]
+              )
+            ]
+          },
+          {
+            id: "c11-sst",
+            name: "Social Science (Pol. Sci / Hist)",
+            chapters: [
+              makeChapter("c11-sst-const", "Constitution: Why & How", "Social Science", "Class 11",
+                ["Defines powers, rights & limits of government.", "Balances stability with amendability."],
+                "Framing Principles", ["Representation, deliberation & consensus.", "Fundamental rights guardrails."],
+                "Exam Trap: Constitution is not merely a legal rulebook.",
+                [{ q: "Primary function of a constitution?", hint: "Limits & coordination.", sol: "Coordinate society and limit state power." }]
+              )
+            ]
+          }
+        ]
+      },
+      {
+        cls: "12",
+        label: "Class 12",
+        desc: "Boards + Competitive Foundation",
+        subjects: [
+          {
+            id: "c12-phy",
+            name: "Physics",
+            chapters: [
+              makeChapter("c12-phy-opt", "Ray Optics", "Physics", "Class 12",
+                ["Lens formula: 1/v − 1/u = 1/f.", "Magnification m = v/u."],
+                "Thin Lens Formula Idea", ["Similar triangles + sign convention.", "Simplify to 1/v − 1/u = 1/f."],
+                "Exam Trap: Apply sign convention before substituting.",
+                [{ q: "Can a convex lens form a virtual image?", hint: "Object inside f.", sol: "Yes, magnified and erect." }]
+              )
+            ]
+          },
+          {
+            id: "c12-math",
+            name: "Maths",
+            chapters: [
+              makeChapter("c12-math-calc", "Continuity & Differentiability", "Maths", "Class 12",
+                ["LHL = RHL = f(a) for continuity.", "Differentiability implies continuity."],
+                "Chain Rule", ["d/dx f(g(x)) = f'(g(x))·g'(x).", "Apply inside-out."],
+                "Exam Trap: Continuity does not guarantee differentiability.",
+                [{ q: "Derivative of sin(x²) wrt x?", hint: "Chain rule.", sol: "2x cos(x²)." }]
+              )
+            ]
+          },
+          {
+            id: "c12-eng",
+            name: "English",
+            chapters: [
+              makeChapter("c12-eng-last", "The Last Lesson", "English", "Class 12",
+                ["Linguistic chauvinism & value of mother tongue.", "Franz's regret over skipped lessons.", "M. Hamel's final tribute."],
+                "Setting & Irony", ["Prussian order vs classroom warmth.", "Language as key to freedom."],
+                "Exam Trap: Focus on cultural identity, not just grammar.",
+                [{ q: "What did M. Hamel write on the board?", hint: "Final words.", sol: "Vive La France!" }]
+              )
+            ]
+          },
+          {
+            id: "c12-sst",
+            name: "Social Science (History / Eco)",
+            chapters: [
+              makeChapter("c12-sst-gdp", "National Income & GDP", "Social Science", "Class 12",
+                ["GDP = value of final goods & services in a year.", "Excludes intermediate goods to avoid double counting."],
+                "Expenditure Method", ["Y = C + I + G + (X − M).", "Adjust for depreciation → NDP."],
+                "Exam Trap: Transfer payments are not part of GDP.",
+                [{ q: "Why exclude intermediate goods?", hint: "Double counting.", sol: "Prevents counting the same value twice." }]
+              )
+            ]
+          }
+        ]
+      }
+    ];
+
+    let doneMap = JSON.parse(localStorage.getItem(PROG_KEY) || "{}");
+    let quizAnswers = JSON.parse(localStorage.getItem(QUIZ_KEY) || "{}");
+    let state = { view: "dashboard", cls: null, subjId: null, chapId: null, tab: "menu" };
+
+    const crumbEl = document.getElementById("breadcrumb");
+    const rootEl = document.getElementById("view-root");
+
+    function allChapters() {
+      return DB.flatMap(c => c.subjects.flatMap(s => s.chapters));
+    }
+    function calcPct(chapters) {
+      if (!chapters.length) return 0;
+      return Math.round((chapters.filter(ch => doneMap[ch.id]).length / chapters.length) * 100);
+    }
+
+    function go(next) {
+      state = { ...state, ...next };
+      render();
+    }
+
+    function toggleDone(chapId) {
+      doneMap[chapId] = !doneMap[chapId];
+      localStorage.setItem(PROG_KEY, JSON.stringify(doneMap));
+      render();
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle("hidden");
+    }
+
+    function answerMcq(chapId, qIdx, optIdx) {
+      quizAnswers[`${chapId}_${qIdx}`] = optIdx;
+      localStorage.setItem(QUIZ_KEY, JSON.stringify(quizAnswers));
+      render();
+    }
+
+    function resetQuiz(chapId, total) {
+      for (let i = 0; i < total; i++) delete quizAnswers[`${chapId}_${i}`];
+      localStorage.setItem(QUIZ_KEY, JSON.stringify(quizAnswers));
+      render();
+    }
+
+    function renderCrumb() {
+      const parts = [`<span class="link" onclick="go({view:'dashboard',cls:null,subjId:null,chapId:null,tab:'menu'})">Dashboard</span>`];
+      if (state.cls) {
+        const clsObj = DB.find(x => x.cls === state.cls);
+        parts.push(`/ <span class="link" onclick="go({view:'subjects',subjId:null,chapId:null,tab:'menu'})">${clsObj.label}</span>`);
+      }
+      if (state.subjId) {
+        const clsObj = DB.find(x => x.cls === state.cls);
+        const subjObj = clsObj.subjects.find(s => s.id === state.subjId);
+        parts.push(`/ <span class="link" onclick="go({view:'chapters',chapId:null,tab:'menu'})">${subjObj.name}</span>`);
+      }
+      if (state.chapId) {
+        const clsObj = DB.find(x => x.cls === state.cls);
+        const subjObj = clsObj.subjects.find(s => s.id === state.subjId);
+        const chapObj = subjObj.chapters.find(c => c.id === state.chapId);
+        parts.push(`/ <span>${chapObj.title}</span>`);
+      }
+      crumbEl.innerHTML = parts.join(" ");
+    }
+
+    function render() {
+      renderCrumb();
+
+      if (state.view === "dashboard") {
+        const chaps = allChapters();
+        const doneCount = chaps.filter(c => doneMap[c.id]).length;
+        const pct = calcPct(chaps);
+
+        rootEl.innerHTML = `
+          <div class="progress-card">
+            <div class="progress-head">
+              <div>
+                <h2 style="margin:0;">Completed</h2>
+                <div class="progress-sub">${doneCount} of ${chaps.length} chapters completed</div>
+              </div>
+              <div class="progress-pct">Completed ${pct}%</div>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>
+
+          <h2 class="section-title">Class</h2>
+          <div class="grid">
+            ${DB.map(c => {
+              const clsChaps = c.subjects.flatMap(s => s.chapters);
+              const cp = calcPct(clsChaps);
+              return `
+                <div class="card" onclick="go({view:'subjects',cls:'${c.cls}'})">
+                  <span class="pill">${c.subjects.length} Subjects</span>
+                  <h3 style="margin-top:10px;">${c.label}</h3>
+                  <p>${c.desc}</p>
+                  <div style="font-size:12px;color:var(--muted);">Completed ${cp}%</div>
+                  <div class="mini-bar"><div class="mini-fill" style="width:${cp}%"></div></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      const clsObj = DB.find(x => x.cls === state.cls);
+
+      if (state.view === "subjects") {
+        rootEl.innerHTML = `
+          <h2 class="section-title">${clsObj.label} — Subjects</h2>
+          <div class="grid">
+            ${clsObj.subjects.map(s => {
+              const sp = calcPct(s.chapters);
+              return `
+                <div class="card" onclick="go({view:'chapters',subjId:'${s.id}'})">
+                  <span class="pill">${s.chapters.length} Chapters</span>
+                  <h3 style="margin-top:10px;">${s.name}</h3>
+                  <p>Notes, 24 MCQs &amp; Hard Questions</p>
+                  <div style="font-size:12px;color:var(--muted);">Completed ${sp}%</div>
+                  <div class="mini-bar"><div class="mini-fill" style="width:${sp}%"></div></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      const subjObj = clsObj.subjects.find(s => s.id === state.subjId);
+
+      if (state.view === "chapters") {
+        rootEl.innerHTML = `
+          <h2 class="section-title">${clsObj.label} • ${subjObj.name} — Chapters</h2>
+          <div class="grid">
+            ${subjObj.chapters.map(ch => `
+              <div class="card" onclick="go({view:'chapter',chapId:'${ch.id}',tab:'menu'})">
+                <span class="pill">${doneMap[ch.id] ? "✓ Completed" : "In Progress"}</span>
+                <h3 style="margin-top:10px;">${ch.title}</h3>
+                <p>${ch.mcqs.length} MCQs + ${ch.questions.length} Hard Qs</p>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      const chapObj = subjObj.chapters.find(c => c.id === state.chapId);
+
+      const switcherHtml = `
+        <div class="panel">
+          <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Chapters in ${subjObj.name}:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${subjObj.chapters.map(ch => `
+              <button class="btn ${ch.id === chapObj.id ? "tab-active" : ""}"
+                onclick="go({chapId:'${ch.id}',tab:'${state.tab === 'menu' ? 'notes' : state.tab}'})">
+                ${doneMap[ch.id] ? "✓ " : ""}${ch.title}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      let contentHtml = "";
+      if (state.tab === "menu") {
+        contentHtml = `
+          <div class="grid">
+            <div class="card" onclick="go({tab:'notes'})">
+              <span class="pill">Notes &amp; Derivations</span>
+              <h3 style="margin-top:10px;">Proper Notes</h3>
+              <p>Read key concepts, step-by-step derivations &amp; exam traps.</p>
+            </div>
+            <div class="card" onclick="go({tab:'questions'})">
+              <span class="pill">${chapObj.mcqs.length} MCQs + ${chapObj.questions.length} Qs</span>
+              <h3 style="margin-top:10px;">MCQs &amp; Hard Questions</h3>
+              <p>Start with ${chapObj.mcqs.length} MCQs, then practice subjective questions.</p>
+            </div>
+          </div>
+        `;
+      } else if (state.tab === "notes") {
+        contentHtml = `
+          <div class="panel">
+            <h2>${chapObj.title} — Proper Notes</h2>
+            <ul>${chapObj.notes.map(n => `<li>${n}</li>`).join("")}</ul>
+            <h3 style="margin:18px 0 8px;">${chapObj.derivationTitle}</h3>
+            <ol>${chapObj.derivation.map(d => `<li>${d}</li>`).join("")}</ol>
+            <div class="trap">${chapObj.trap}</div>
+            <div class="actions">
+              <button class="btn ${doneMap[chapObj.id] ? "btn-ok" : "btn-primary"}" onclick="toggleDone('${chapObj.id}')">
+                ${doneMap[chapObj.id] ? "✓ Marked Complete" : "Mark Chapter Complete (+Progress)"}
+              </button>
+              <button class="btn" onclick="go({tab:'questions'})">Go to ${chapObj.mcqs.length} MCQs &amp; Questions →</button>
+            </div>
+          </div>
+        `;
+      } else {
+        let score = 0;
+        let attempted = 0;
+        chapObj.mcqs.forEach((m, i) => {
+          const picked = quizAnswers[`${chapObj.id}_${i}`];
+          if (picked !== undefined) {
+            attempted++;
+            if (picked === m.ans) score++;
+          }
+        });
+
+        contentHtml = `
+          <div class="panel">
+            <h2>${chapObj.title} — Part 1: MCQs (${chapObj.mcqs.length})</h2>
+            <div class="score-banner">
+              <div><strong>Score:</strong> ${score} / ${chapObj.mcqs.length} (${attempted} attempted)</div>
+              <button class="btn" onclick="resetQuiz('${chapObj.id}', ${chapObj.mcqs.length})">Reset MCQs</button>
+            </div>
+            ${chapObj.mcqs.map((m, idx) => {
+              const picked = quizAnswers[`${chapObj.id}_${idx}`];
+              return `
+                <div class="mcq-card">
+                  <strong>Q${idx + 1}.</strong> ${m.q}
+                  <div class="mcq-opts">
+                    ${m.opts.map((opt, oIdx) => {
+                      let cls = "opt-btn";
+                      if (picked !== undefined) {
+                        if (oIdx === m.ans) cls += " opt-correct";
+                        else if (oIdx === picked) cls += " opt-wrong";
+                      }
+                      return `<button class="${cls}" onclick="answerMcq('${chapObj.id}', ${idx}, ${oIdx})">${String.fromCharCode(65 + oIdx)}. ${opt}</button>`;
+                    }).join("")}
+                  </div>
+                  ${picked !== undefined ? `<div class="box"><strong>Explanation:</strong> ${m.exp}</div>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="panel">
+            <h2>${chapObj.title} — Part 2: Hard Questions</h2>
+            ${chapObj.questions.map((item, idx) => `
+              <div class="q-item">
+                <strong>Q${idx + 1}.</strong> ${item.q}
+                <div class="actions">
+                  <button class="btn" onclick="toggleBox('h-${idx}')">Show Hint</button>
+                  <button class="btn" onclick="toggleBox('s-${idx}')">Reveal Solution</button>
+                </div>
+                <div id="h-${idx}" class="box hidden"><strong>Hint:</strong> ${item.hint}</div>
+                <div id="s-${idx}" class="box hidden"><strong>Solution:</strong> ${item.sol}</div>
+              </div>
+            `).join("")}
+            <div class="actions" style="margin-top:18px;">
+              <button class="btn ${doneMap[chapObj.id] ? "btn-ok" : "btn-primary"}" onclick="toggleDone('${chapObj.id}')">
+                ${doneMap[chapObj.id] ? "✓ Marked Complete" : "Mark Chapter Complete (+Progress)"}
+              </button>
+              <button class="btn" onclick="go({tab:'notes'})">← Back to Notes</button>
+            </div>
+          </div>
+        `;
+      }
+
+      rootEl.innerHTML = `
+        <div class="tabs">
+          <button class="btn ${state.tab === 'menu' ? 'tab-active' : ''}" onclick="go({tab:'menu'})">Overview</button>
+          <button class="btn ${state.tab === 'notes' ? 'tab-active' : ''}" onclick="go({tab:'notes'})">Notes &amp; Derivations</button>
+          <button class="btn ${state.tab === 'questions' ? 'tab-active' : ''}" onclick="go({tab:'questions'})">MCQs (${chapObj.mcqs.length}) &amp; Hard Qs</button>
+        </div>
+        ${switcherHtml}
+        ${contentHtml}
+      `;
+    }
+
+    document.getElementById("go-home").onclick = () => {
+      state = { view: "dashboard", cls: null, subjId: null, chapId: null, tab: "menu" };
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>

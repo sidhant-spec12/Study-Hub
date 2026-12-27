@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In / Sign Up — Student Portal</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.94);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #f87171;
+      --border: rgba(148, 163, 184, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.88)),
+        url("https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80")
+        center / cover no-repeat fixed var(--bg);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-img {
+      width: 100%;
+      height: 155px;
+      object-fit: cover;
+      display: block;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #1d4ed8, #0f172a);
+    }
+
+    .content { padding: 22px 26px 28px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 8px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p.sub { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
+
+    .field { text-align: left; margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-size: 14.5px;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      margin-top: 4px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { opacity: 0.92; }
+
+    .switch-row {
+      margin-top: 16px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .switch-link {
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-left: 4px;
+    }
+
+    .status { margin-top: 12px; font-size: 13px; min-height: 18px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img
+      class="hero-img"
+      src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80"
+      alt="Students studying together looking at a laptop"
+      onerror="this.style.display='none'"
+    />
+
+    <div class="content">
+      <span class="badge">Portal Access</span>
+      <h1 id="form-title">Sign In</h1>
+      <p class="sub" id="form-sub">Log in with your Email ID and Password.</p>
+
+      <div class="field hidden" id="name-group">
+        <label for="name-input">Full Name</label>
+        <input id="name-input" type="text" placeholder="e.g. Rahul Kumar" />
+      </div>
+
+      <div class="field">
+        <label for="email-input">Email ID</label>
+        <input id="email-input" type="text" placeholder="Enter anything for quick Sign Up" />
+      </div>
+
+      <div class="field">
+        <label for="pass-input">Password</label>
+        <input id="pass-input" type="password" placeholder="••••••••" />
+      </div>
+
+      <button id="submit-btn" class="btn-primary" type="button">Sign In →</button>
+
+      <div class="switch-row">
+        <span id="switch-text">First time here?</span>
+        <span id="switch-btn" class="switch-link">Sign Up</span>
+      </div>
+
+      <div id="status" class="status"></div>
+    </div>
+  </main>
+
+  <script>
+    const USERS_KEY = "portal_users_v1";
+    const CURRENT_USER_KEY = "portal_current_user_v1";
+
+    let isSignUp = false;
+
+    const formTitle = document.getElementById("form-title");
+    const formSub = document.getElementById("form-sub");
+    const nameGroup = document.getElementById("name-group");
+    const nameInput = document.getElementById("name-input");
+    const emailInput = document.getElementById("email-input");
+    const passInput = document.getElementById("pass-input");
+    const submitBtn = document.getElementById("submit-btn");
+    const switchText = document.getElementById("switch-text");
+    const switchBtn = document.getElementById("switch-btn");
+    const statusEl = document.getElementById("status");
+
+    function showStatus(msg, type) {
+      statusEl.textContent = msg;
+      statusEl.className = "status " + type;
+    }
+
+    function toggleMode() {
+      isSignUp = !isSignUp;
+      statusEl.textContent = "";
+      if (isSignUp) {
+        formTitle.textContent = "Sign Up";
+        formSub.textContent = "Quick demo sign up — enter anything to create an account.";
+        nameGroup.classList.remove("hidden");
+        submitBtn.textContent = "Create Account →";
+        switchText.textContent = "Already have an account?";
+        switchBtn.textContent = "Sign In";
+      } else {
+        formTitle.textContent = "Sign In";
+        formSub.textContent = "Log in with your Email ID and Password.";
+        nameGroup.classList.add("hidden");
+        submitBtn.textContent = "Sign In →";
+        switchText.textContent = "First time here?";
+        switchBtn.textContent = "Sign Up";
+      }
+    }
+
+    function handleAuth() {
+      const name = nameInput.value.trim() || "Student";
+      const email = emailInput.value.trim().toLowerCase() || "demo@student.local";
+      const pass = passInput.value;
+
+      const users = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+
+      if (isSignUp) {
+        // Direct demo sign-up: accepts any input and overwrites/updates if already present
+        const newUser = { name, email, pass };
+        const idx = users.findIndex(u => u.email === email);
+        if (idx >= 0) {
+          users[idx] = newUser;
+        } else {
+          users.push(newUser);
+        }
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
+        showStatus("Account created! Welcome, " + name + " ✓", "ok");
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 400);
+        return;
+      }
+
+      if (!email || !email.includes("@")) {
+        showStatus("Please enter a valid Email ID.", "err");
+        return;
+      }
+      if (pass.length < 4) {
+        showStatus("Password must be at least 4 characters long.", "err");
+        return;
+      }
+
+      const user = users.find(u => u.email === email && u.pass === pass);
+      if (!user) {
+        showStatus("Incorrect Email/Password, or please Sign Up first.", "err");
+        return;
+      }
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+      showStatus("Login successful! Welcome back, " + user.name + " ✓", "ok");
+      setTimeout(() => {
+        window.location.href = "dashboard.html";
+      }, 400);
+    }
+
+    switchBtn.addEventListener("click", toggleMode);
+    submitBtn.addEventListener("click", handleAuth);
+    [nameInput, emailInput, passInput].forEach(el => {
+      el.addEventListener("keydown", e => {
+        if (e.key === "Enter") handleAuth();
+      });
+    });
+
+    const saved = localStorage.getItem(CURRENT_USER_KEY);
+    if (saved) {
+      const u = JSON.parse(saved);
+      showStatus("Saved session: " + u.name + " (" + u.email + ")", "ok");
+    }
+  </script>
+</body>
+</html>
